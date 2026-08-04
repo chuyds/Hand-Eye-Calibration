@@ -1,0 +1,19 @@
+{
+  "device_name": "RealSense D435",
+  "serial_number": "236422071644",
+  "stream": "color",
+  "width": 1280,
+  "height": 720,
+  "fx": 908.7944946289062,
+  "fy": 908.1134033203125,
+  "ppx": 656.8092041015625,
+  "ppy": 364.8954772949219,
+  "distortion_model": "distortion.inverse_brown_conrady",
+  "distortion_coefficients": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ]
+}

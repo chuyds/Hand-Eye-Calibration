@@ -1,0 +1,269 @@
+{
+  "description": "T_flange_camera maps coordinates from the D435 color-camera frame to the robot flange frame.",
+  "assumptions": {
+    "robot_pose": "flange relative to robot base",
+    "translation_unit": "mm",
+    "euler_order": "xyz",
+    "angle_unit": "degrees",
+    "chessboard_inner_corners": [
+      11,
+      7
+    ],
+    "chessboard_square_size_mm": 20.0,
+    "method": "opencv_calibrateHandEye_park"
+  },
+  "samples": {
+    "training_capture_ids": [
+      2,
+      3,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      14,
+      15,
+      16,
+      17,
+      19,
+      20,
+      21,
+      22,
+      23,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30
+    ],
+    "validation_capture_ids": [
+      1,
+      6,
+      13,
+      18,
+      24
+    ],
+    "excluded_capture_ids": [],
+    "rejected": []
+  },
+  "T_flange_camera": [
+    [
+      -0.9999323835371334,
+      0.010871575603886546,
+      -0.004127614036675276,
+      28.29205721937502
+    ],
+    [
+      -0.010535738935395816,
+      -0.997192151152198,
+      -0.07414048749190827,
+      26.75165017491519
+    ],
+    [
+      -0.004922048235435808,
+      -0.07409198691047222,
+      0.9972392646285173,
+      121.61593209192583
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "rotation_flange_from_camera": [
+    [
+      -0.9999323835371334,
+      0.010871575603886546,
+      -0.004127614036675276
+    ],
+    [
+      -0.010535738935395816,
+      -0.997192151152198,
+      -0.07414048749190827
+    ],
+    [
+      -0.004922048235435808,
+      -0.07409198691047222,
+      0.9972392646285173
+    ]
+  ],
+  "translation_camera_origin_in_flange_mm": [
+    28.29205721937502,
+    26.75165017491519,
+    121.61593209192583
+  ],
+  "training_fixed_board_residual": {
+    "sample_count": 25,
+    "translation_rms_mm": 5.3852788747896145,
+    "translation_max_mm": 12.838600948583897,
+    "rotation_rms_deg": 1.004355902267438,
+    "rotation_max_deg": 1.8789028558485807,
+    "per_sample_residuals": [
+      {
+        "capture_id": 2,
+        "translation_error_mm": 12.838600948583897,
+        "rotation_error_deg": 0.7423952256152877
+      },
+      {
+        "capture_id": 3,
+        "translation_error_mm": 2.8074662686915843,
+        "rotation_error_deg": 0.7729513880246472
+      },
+      {
+        "capture_id": 4,
+        "translation_error_mm": 2.3300915908112954,
+        "rotation_error_deg": 0.6572949247587024
+      },
+      {
+        "capture_id": 5,
+        "translation_error_mm": 6.731683956827564,
+        "rotation_error_deg": 0.9343474134119736
+      },
+      {
+        "capture_id": 7,
+        "translation_error_mm": 2.979342178021255,
+        "rotation_error_deg": 0.1581781072102927
+      },
+      {
+        "capture_id": 8,
+        "translation_error_mm": 4.18270001314417,
+        "rotation_error_deg": 1.0038421569566882
+      },
+      {
+        "capture_id": 9,
+        "translation_error_mm": 7.932807470937839,
+        "rotation_error_deg": 0.5355446940275607
+      },
+      {
+        "capture_id": 10,
+        "translation_error_mm": 5.504612475983969,
+        "rotation_error_deg": 0.5726669789643092
+      },
+      {
+        "capture_id": 11,
+        "translation_error_mm": 4.7825762639013485,
+        "rotation_error_deg": 0.21509645778174943
+      },
+      {
+        "capture_id": 12,
+        "translation_error_mm": 4.521491896322592,
+        "rotation_error_deg": 0.34830009280946517
+      },
+      {
+        "capture_id": 14,
+        "translation_error_mm": 6.720236316126933,
+        "rotation_error_deg": 0.9690401080823735
+      },
+      {
+        "capture_id": 15,
+        "translation_error_mm": 5.424471325866902,
+        "rotation_error_deg": 0.773597704906044
+      },
+      {
+        "capture_id": 16,
+        "translation_error_mm": 4.883325892036165,
+        "rotation_error_deg": 0.9213806855040814
+      },
+      {
+        "capture_id": 17,
+        "translation_error_mm": 3.9982280304344417,
+        "rotation_error_deg": 0.5622088998533916
+      },
+      {
+        "capture_id": 19,
+        "translation_error_mm": 1.6681300748131616,
+        "rotation_error_deg": 0.991327086849475
+      },
+      {
+        "capture_id": 20,
+        "translation_error_mm": 8.385383720451829,
+        "rotation_error_deg": 1.8789028558485807
+      },
+      {
+        "capture_id": 21,
+        "translation_error_mm": 1.9202225136149957,
+        "rotation_error_deg": 0.7821995000136264
+      },
+      {
+        "capture_id": 22,
+        "translation_error_mm": 3.2172846897868537,
+        "rotation_error_deg": 1.2339221639754512
+      },
+      {
+        "capture_id": 23,
+        "translation_error_mm": 4.400886945369941,
+        "rotation_error_deg": 1.7266320391997494
+      },
+      {
+        "capture_id": 25,
+        "translation_error_mm": 5.88911474578775,
+        "rotation_error_deg": 0.8094609879389916
+      },
+      {
+        "capture_id": 26,
+        "translation_error_mm": 3.7784236357504626,
+        "rotation_error_deg": 1.7882815357487658
+      },
+      {
+        "capture_id": 27,
+        "translation_error_mm": 5.0792972680876645,
+        "rotation_error_deg": 1.05009181375821
+      },
+      {
+        "capture_id": 28,
+        "translation_error_mm": 3.641758708956987,
+        "rotation_error_deg": 1.7030768384042312
+      },
+      {
+        "capture_id": 29,
+        "translation_error_mm": 2.9880701228970876,
+        "rotation_error_deg": 0.43248180949579784
+      },
+      {
+        "capture_id": 30,
+        "translation_error_mm": 4.5590403193493225,
+        "rotation_error_deg": 0.758294118466753
+      }
+    ]
+  },
+  "held_out_board_validation": {
+    "sample_count": 5,
+    "translation_rms_mm": 4.066286668491923,
+    "translation_max_mm": 4.978026197191952,
+    "rotation_rms_deg": 0.8269577276847213,
+    "rotation_max_deg": 1.0277282303874709,
+    "per_sample_residuals": [
+      {
+        "capture_id": 1,
+        "translation_error_mm": 3.4256045617027846,
+        "rotation_error_deg": 1.0002114187692561
+      },
+      {
+        "capture_id": 6,
+        "translation_error_mm": 1.5856419219176976,
+        "rotation_error_deg": 0.4455951470724288
+      },
+      {
+        "capture_id": 13,
+        "translation_error_mm": 4.428717947927726,
+        "rotation_error_deg": 0.802842895189353
+      },
+      {
+        "capture_id": 18,
+        "translation_error_mm": 4.9020528303811055,
+        "rotation_error_deg": 1.0277282303874709
+      },
+      {
+        "capture_id": 24,
+        "translation_error_mm": 4.978026197191952,
+        "rotation_error_deg": 0.7207880892919193
+      }
+    ]
+  }
+}
