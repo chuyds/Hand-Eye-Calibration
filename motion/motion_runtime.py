@@ -48,8 +48,8 @@ CONFIG = {
     # 夹具末端相对法兰中心（法兰系 x右 y下 z前，单位 mm）
     "gripper_offset_flange_mm": (0.0, -20.0, 170.0),
     # 夹具 TCP 沿 home→P_base 后退（mm）
-    "flange_standoff_mm": -2,
-    "approach_offset_mm": 20.0,
+    "flange_standoff_mm": 15,
+    "approach_offset_mm": 40.0,
     "retreat_offset_mm": 80.0,
     # --- 大寰夹爪 PGEA-15（Modbus / COM）---
     "use_gripper": True,
@@ -1017,7 +1017,6 @@ def run_with_robot(full_cycle: bool) -> None:
             print("[gripper] open jaws to open_pos (~22%) before approach")
             gripper.open_jaws()
 
-        maybe_confirm("[motion] 即将关节运动到初始观测位")
         print("[motion] moving to home joints ...")
         ensure_arm_ready(robot, dcss, arm, arm_index)
         move_joints(robot, dcss, arm, arm_index, home_joints)
@@ -1077,7 +1076,7 @@ def run_with_robot(full_cycle: bool) -> None:
             )
             return
 
-        maybe_confirm("[motion] 即将慢速到停靠位，随后夹紧并做 Z 向松紧探测")
+        print("[motion] moving to flange_hold (then grip + probe) ...")
         ensure_arm_ready(robot, dcss, arm, arm_index)
         move_line_cart(
             robot,
@@ -1091,14 +1090,14 @@ def run_with_robot(full_cycle: bool) -> None:
         time.sleep(0.5)
 
         if gripper is not None:
-            maybe_confirm("[motion] 即将闭合夹爪夹住线缆")
+            print("[gripper] closing jaws ...")
             gripper.close_jaws()
         else:
             print("[motion] use_gripper=False，跳过夹紧")
 
-        maybe_confirm(
-            f"[motion] 即将沿基座竖直({CONFIG.get('probe_axis','y').upper()}) "
-            f"先上后下各 {CONFIG.get('probe_mm', CONFIG.get('probe_z_mm', 3))} mm 探测松紧"
+        print(
+            f"[motion] probe along base {CONFIG.get('probe_axis','y').upper()} "
+            f"±{CONFIG.get('probe_mm', CONFIG.get('probe_z_mm', 3))} mm (auto)"
         )
         verdict = run_z_loose_probe(
             robot,
