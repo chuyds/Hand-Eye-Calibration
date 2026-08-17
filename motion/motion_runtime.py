@@ -7,7 +7,7 @@
 3. 关节到初始观测位 → 视觉 → P_base
 4. 预抓取 → 停靠位
 5. full_cycle：夹紧 → 基座竖直（Y，先上后下）各 probe_mm → 判松紧
-   → 松开 → 回停靠 → 回初始位
+   → 松开 → 回停靠 → 沿去程直线回预抓取 → 直线回初始位
 6. 下使能、关夹爪串口
 
 末端约定：控制器仍下发法兰 xyzabc；代码用 gripper_offset_flange_mm 换算夹具 TCP。
@@ -944,6 +944,136 @@ def camera_to_base(point_camera_mm: np.ndarray) -> np.ndarray:
     return point_base
 
 
+def execute_full_cycle_from_camera_point(
+    robot,
+    kk,
+    dcss,
+    gripper,
+    point_camera_mm: np.ndarray,
+    *,
+    skip_confirm: bool = False,
+) -> str:
+    """
+    使用已给定的 P_camera 执行 full_cycle 抓取+探测（不重新视觉、不连/断臂）。
+    逻辑与 run_with_robot(full_cycle=True) 中抓取段一致。
+    """
+    arm = CONFIG["arm"]
+    arm_index = CONFIG["arm_index"]
+    home_abc = list(CONFIG["home_flange_xyzabc"][3:])
+
+    point_camera = np.asarray(point_camera_mm, dtype=np.float64).reshape(3)
+    point_base = camera_to_base(point_camera)
+
+    fb = read_fb_joints(robot, dcss, arm_index)
+    fk_now = xyzabc_from_joints(kk, fb)
+    pregrasp, flange_hold, _ = build_approach_poses(
+        point_base,
+        tuple(fk_now),
+        flange_standoff_mm=CONFIG["flange_standoff_mm"],
+        approach_offset_mm=CONFIG["approach_offset_mm"],
+    )
+    pregrasp[3:] = list(home_abc)
+    flange_hold[3:] = list(home_abc)
+    _print_approach_summary(
+        point_base,
+        pregrasp,
+        flange_hold,
+        CONFIG["home_flange_xyzabc"],
+        flange_standoff_mm=CONFIG["flange_standoff_mm"],
+        approach_offset_mm=CONFIG["approach_offset_mm"],
+    )
+
+    ensure_arm_ready(robot, dcss, arm, arm_index)
+    if not skip_confirm:
+        maybe_confirm("[motion] 即将直线运动到预抓取位（请确认周围安全）")
+    move_line_cart(
+        robot,
+        kk,
+        dcss,
+        arm=arm,
+        arm_index=arm_index,
+        end_xyzabc=pregrasp,
+    )
+    print("[motion] arrived pregrasp")
+
+    print("[motion] moving to flange_hold (then grip + probe) ...")
+    ensure_arm_ready(robot, dcss, arm, arm_index)
+    move_line_cart(
+        robot,
+        kk,
+        dcss,
+        arm=arm,
+        arm_index=arm_index,
+        end_xyzabc=flange_hold,
+    )
+    print("[motion] arrived flange_hold")
+    time.sleep(0.5)
+
+    if gripper is not None:
+        print("[gripper] closing jaws ...")
+        gripper.close_jaws()
+    else:
+        print("[motion] use_gripper=False，跳过夹紧")
+
+    print(
+        f"[motion] probe along base {CONFIG.get('probe_axis', 'y').upper()} "
+        f"±{CONFIG.get('probe_mm', CONFIG.get('probe_z_mm', 3))} mm (auto)"
+    )
+    verdict = run_z_loose_probe(
+        robot,
+        kk,
+        dcss,
+        arm=arm,
+        arm_index=arm_index,
+        hold_xyzabc=flange_hold,
+    )
+    print(f"[motion] cable looseness verdict: {verdict}")
+
+    if gripper is not None:
+        print("[gripper] release to open_pos after probe")
+        gripper.open_jaws()
+
+    # 回程按去程逆序：停靠 → 预抓取 → 初始位（笛卡尔），避免从停靠直接关节回零扫到电气柜
+    print("[motion] return path: hold → pregrasp → home (cart reverse of approach)")
+    ensure_arm_ready(robot, dcss, arm, arm_index)
+    move_line_cart(
+        robot,
+        kk,
+        dcss,
+        arm=arm,
+        arm_index=arm_index,
+        end_xyzabc=flange_hold,
+    )
+    print("[motion] returned hold")
+
+    ensure_arm_ready(robot, dcss, arm, arm_index)
+    move_line_cart(
+        robot,
+        kk,
+        dcss,
+        arm=arm,
+        arm_index=arm_index,
+        end_xyzabc=pregrasp,
+    )
+    print("[motion] returned pregrasp")
+
+    ensure_arm_ready(robot, dcss, arm, arm_index)
+    move_line_cart(
+        robot,
+        kk,
+        dcss,
+        arm=arm,
+        arm_index=arm_index,
+        end_xyzabc=list(CONFIG["home_flange_xyzabc"]),
+    )
+    # 再用示教关节锁一次，消除笛卡尔到位误差
+    ensure_arm_ready(robot, dcss, arm, arm_index)
+    move_joints(robot, dcss, arm, arm_index, list(CONFIG["home_joints_deg"]))
+    time.sleep(0.3)
+    print(f"[motion] full_cycle done, verdict={verdict}")
+    return verdict
+
+
 # ---------------------------------------------------------------------------
 # 主流程
 # ---------------------------------------------------------------------------
@@ -1029,39 +1159,36 @@ def run_with_robot(full_cycle: bool) -> None:
 
         print("[motion] acquiring vision ...")
         point_camera = acquire_point_camera_mm()
-        point_base = camera_to_base(point_camera)
-        pregrasp, flange_hold, _ = build_approach_poses(
-            point_base,
-            tuple(fk_home),
-            flange_standoff_mm=CONFIG["flange_standoff_mm"],
-            approach_offset_mm=CONFIG["approach_offset_mm"],
-        )
-        pregrasp[3:] = list(CONFIG["home_flange_xyzabc"][3:])
-        flange_hold[3:] = list(CONFIG["home_flange_xyzabc"][3:])
-        _print_approach_summary(
-            point_base,
-            pregrasp,
-            flange_hold,
-            CONFIG["home_flange_xyzabc"],
-            flange_standoff_mm=CONFIG["flange_standoff_mm"],
-            approach_offset_mm=CONFIG["approach_offset_mm"],
-        )
-
-        # 视觉耗时后可能进入错误态；笛卡尔前必须再清错/停轨迹
-        ensure_arm_ready(robot, dcss, arm, arm_index)
-
-        maybe_confirm("[motion] 即将直线运动到预抓取位（请确认周围安全）")
-        move_line_cart(
-            robot,
-            kk,
-            dcss,
-            arm=arm,
-            arm_index=arm_index,
-            end_xyzabc=pregrasp,
-        )
-        print("[motion] arrived pregrasp")
 
         if not full_cycle:
+            point_base = camera_to_base(point_camera)
+            pregrasp, flange_hold, _ = build_approach_poses(
+                point_base,
+                tuple(fk_home),
+                flange_standoff_mm=CONFIG["flange_standoff_mm"],
+                approach_offset_mm=CONFIG["approach_offset_mm"],
+            )
+            pregrasp[3:] = list(CONFIG["home_flange_xyzabc"][3:])
+            flange_hold[3:] = list(CONFIG["home_flange_xyzabc"][3:])
+            _print_approach_summary(
+                point_base,
+                pregrasp,
+                flange_hold,
+                CONFIG["home_flange_xyzabc"],
+                flange_standoff_mm=CONFIG["flange_standoff_mm"],
+                approach_offset_mm=CONFIG["approach_offset_mm"],
+            )
+            ensure_arm_ready(robot, dcss, arm, arm_index)
+            maybe_confirm("[motion] 即将直线运动到预抓取位（请确认周围安全）")
+            move_line_cart(
+                robot,
+                kk,
+                dcss,
+                arm=arm,
+                arm_index=arm_index,
+                end_xyzabc=pregrasp,
+            )
+            print("[motion] arrived pregrasp")
             print("[motion] run_mode=to_pregrasp_only，已停止在预抓取位。")
             print("[motion] 请人工确认位置；确认无后可改 CONFIG['run_mode']='full_cycle'")
             maybe_confirm("[motion] 按回车将返回初始观测位并下使能")
@@ -1076,64 +1203,14 @@ def run_with_robot(full_cycle: bool) -> None:
             )
             return
 
-        print("[motion] moving to flange_hold (then grip + probe) ...")
-        ensure_arm_ready(robot, dcss, arm, arm_index)
-        move_line_cart(
+        execute_full_cycle_from_camera_point(
             robot,
             kk,
             dcss,
-            arm=arm,
-            arm_index=arm_index,
-            end_xyzabc=flange_hold,
+            gripper,
+            point_camera,
+            skip_confirm=False,
         )
-        print("[motion] arrived flange_hold")
-        time.sleep(0.5)
-
-        if gripper is not None:
-            print("[gripper] closing jaws ...")
-            gripper.close_jaws()
-        else:
-            print("[motion] use_gripper=False，跳过夹紧")
-
-        print(
-            f"[motion] probe along base {CONFIG.get('probe_axis','y').upper()} "
-            f"±{CONFIG.get('probe_mm', CONFIG.get('probe_z_mm', 3))} mm (auto)"
-        )
-        verdict = run_z_loose_probe(
-            robot,
-            kk,
-            dcss,
-            arm=arm,
-            arm_index=arm_index,
-            hold_xyzabc=flange_hold,
-        )
-        print(f"[motion] cable looseness verdict: {verdict}")
-
-        if gripper is not None:
-            print("[gripper] release to open_pos after probe")
-            gripper.open_jaws()
-
-        print("[motion] return to hold ...")
-        ensure_arm_ready(robot, dcss, arm, arm_index)
-        move_line_cart(
-            robot,
-            kk,
-            dcss,
-            arm=arm,
-            arm_index=arm_index,
-            end_xyzabc=flange_hold,
-        )
-        print("[motion] return home ...")
-        ensure_arm_ready(robot, dcss, arm, arm_index)
-        move_line_cart(
-            robot,
-            kk,
-            dcss,
-            arm=arm,
-            arm_index=arm_index,
-            end_xyzabc=fk_home,
-        )
-        print(f"[motion] full_cycle done, verdict={verdict}")
     finally:
         if gripper is not None:
             try:

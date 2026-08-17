@@ -225,6 +225,16 @@ def select_instance(
     raise ValueError(f"未知选择策略: {strategy}")
 
 
+def sort_instances_left_to_right(instances: list[SegmentInstance]) -> list[SegmentInstance]:
+    """按 bbox 中心 X 从左到右排序（编号 #1…#N）。"""
+
+    def center_x(item: SegmentInstance) -> float:
+        x1, _, x2, _ = item.bbox_xyxy
+        return (x1 + x2) / 2.0
+
+    return sorted(instances, key=center_x)
+
+
 # ---------------------------------------------------------------------------
 # 掩膜深度 -> 相机坐标系三维点
 # ---------------------------------------------------------------------------
@@ -382,8 +392,9 @@ def draw_selection_preview(
     camera_point: CameraPointEstimate | None,
     *,
     strategy: str,
+    numbers_from_one: bool = True,
 ) -> np.ndarray:
-    """画出所有检出实例；选中实例高亮，并标出取点。"""
+    """画出所有检出实例；选中实例高亮，并标出取点。默认编号 #1…#N。"""
     canvas = color_bgr.copy()
     overlay = canvas.copy()
     palette = [
@@ -393,8 +404,10 @@ def draw_selection_preview(
         (160, 40, 160),
         (40, 180, 120),
     ]
+    base = 1 if numbers_from_one else 0
 
     for index, item in enumerate(instances):
+        label_id = index + base
         if selected is not None and item is selected:
             continue
         color = palette[index % len(palette)]
@@ -403,10 +416,10 @@ def draw_selection_preview(
         cv2.rectangle(canvas, (x1, y1), (x2, y2), color, 1)
         cv2.putText(
             canvas,
-            f"#{index} {item.confidence:.2f}",
+            f"#{label_id} {item.confidence:.2f}",
             (x1, max(20, y1 - 6)),
             cv2.FONT_HERSHEY_SIMPLEX,
-            0.5,
+            0.55,
             color,
             1,
             cv2.LINE_AA,
@@ -415,6 +428,8 @@ def draw_selection_preview(
     canvas = cv2.addWeighted(overlay, 0.25, canvas, 0.75, 0.0)
 
     if selected is not None:
+        sel_index = next((i for i, it in enumerate(instances) if it is selected), None)
+        sel_id = (sel_index + base) if sel_index is not None else "?"
         highlight = canvas.copy()
         highlight[selected.mask] = (0, 220, 0)
         canvas = cv2.addWeighted(highlight, 0.45, canvas, 0.55, 0.0)
@@ -422,7 +437,7 @@ def draw_selection_preview(
         cv2.rectangle(canvas, (x1, y1), (x2, y2), (0, 255, 0), 2)
         cv2.putText(
             canvas,
-            f"SELECTED conf={selected.confidence:.3f}",
+            f"#{sel_id} SELECTED conf={selected.confidence:.3f}",
             (x1, max(28, y1 - 10)),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.7,
@@ -449,7 +464,7 @@ def draw_selection_preview(
 
     cv2.putText(
         canvas,
-        f"strategy={strategy}  total={len(instances)}  Enter/Space=OK  Esc=cancel",
+        f"strategy={strategy}  total={len(instances)}  ids=#1..#{len(instances)}",
         (20, canvas.shape[0] - 20),
         cv2.FONT_HERSHEY_SIMPLEX,
         0.65,

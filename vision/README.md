@@ -102,7 +102,7 @@ D435 彩色图 + 对齐深度
 | `highest_conf`（默认） | 选置信度最高的实例 |
 | `nearest_center` | 选外接框中心离画面中心最近的实例 |
 
-目前没有鼠标点选；需要的话以后再加。
+上位机 `ui` 用 `sort_instances_left_to_right` 按 bbox 中心 **左→右** 编号 `#1…#N`，由操作员选号；CLI 仍可用上表策略自动选一根。
 
 ---
 
@@ -152,8 +152,10 @@ D435 彩色图 + 对齐深度
 | 函数 | 做什么 |
 |------|--------|
 | `select_instance` | 按策略选一根线 |
+| `sort_instances_left_to_right` | 按 bbox 中心 X 左→右排序（UI 编号） |
 | `estimate_camera_point_from_mask` | 掩膜 → `P_camera` |
 | `run_vision_once` | **集成用核心接口**：分割→选择→取点 |
+| `draw_selection_preview` | 编号叠加预览（默认 `#1…N`） |
 | `print_vision_result` / `draw_overlay` | 打印 / 画预览 |
 | `main` | 单独调试入口（读 `CONFIG`） |
 

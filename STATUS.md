@@ -3,7 +3,7 @@
 > 用途：跟踪已完成 / 未完成任务及验证情况。  
 > 维护规则：每完成或验证一项，立即更新本文件的状态、日期与备注；不要只改代码不改文档。
 
-**最后更新：** 2026-07-30
+**最后更新：** 2026-08-17
 
 ## 状态图例
 
@@ -20,10 +20,11 @@
 ## 0. 工程目录
 
 ```text
+ui/          PySide6 上位机 — 日常入口（预览/检测/选线/夹取）
 hand_eye/    手眼采集与求解 — 见 hand_eye/README.md
-vision/      视觉感知 — 初始测试位已实机跑通
+vision/      视觉感知 — 初始测试位已实机跑通；左→右编号供 UI
 transform/   坐标变换 — session_20260729 手眼已启用；待 motion 复测 P_base
-motion/      抓取 + 夹爪 + 基座竖直松紧探测
+motion/      抓取 + 夹爪 + 基座竖直松紧探测；MotionSession 供 UI
 ```
 
 ---
@@ -42,7 +43,8 @@ motion/      抓取 + 夹爪 + 基座竖直松紧探测
 | ID | 任务 | 状态 | 验证情况 | 备注 |
 |----|------|------|----------|------|
 | V1–V8 | 分割+深度+`P_camera` | `已完成` | 2026-07-23 初始位已跑通 | |
-| V9 | 选中线缆可视化确认 | `已完成` | 待实机看窗 | motion 弹窗：绿=选中，红点=取点；Enter确认 Esc取消 |
+| V9 | 选中线缆可视化确认 | `已完成` | 待实机看窗 | CLI：OpenCV 窗；UI：叠加层 + 列表选号 |
+| V10 | 左→右编号 `#1…N` | `已完成` | 代码已加 | `sort_instances_left_to_right`；UI 检测用 |
 
 ---
 
@@ -78,9 +80,11 @@ motion/      抓取 + 夹爪 + 基座竖直松紧探测
 |----|------|------|------|
 | E1 | `vision/vision_runtime.py` | `已完成` | |
 | E2 | `transform/coordinate_transform.py` | `已完成` | |
-| E3 | `motion/motion_runtime.py` | `已完成` | 含夹爪与 Z 探测 |
+| E3 | `motion/motion_runtime.py` | `已完成` | 含夹爪与竖直探测；`execute_full_cycle_from_camera_point` |
 | E3b | `motion/dh_gripper.py` | `已完成` | PGEA，开合已测 |
-| E4 | 根目录 `main.py` | `未开始` | 目前可直接跑 motion |
+| E3c | `motion/motion_session.py` | `已完成` | UI 会话：connect / home / full_cycle / disconnect |
+| E4 | `ui/` 上位机 | `已完成` | `python -m ui`；待实机联调 |
+| E5 | 根目录 `main.py` | `未开始` | 日常用 `ui`，CLI 用 motion |
 
 ---
 
@@ -97,20 +101,26 @@ motion/      抓取 + 夹爪 + 基座竖直松紧探测
 
 ## 7. 当前建议
 
-1. 关闭 DHGripperUI 后跑 `full_cycle`  
-2. 看终端 `[probe] verdict=` 与上下 `ratio`  
-3. 按松/紧误判微调探测阈值与夹持力  
+1. 日常用 `python -m ui`；关闭 DHGripperUI 后再连臂  
+2. UI：连相机 → 连臂（自动回零）→ 检测 → 选 `#N` → 确认夹取  
+3. 看日志 / 终端 `[probe] verdict=`；按误判微调探测阈值与夹持力  
+
+**回滚提示：** 本表记功能节点；精确回滚用 `git log --oneline` 找到提交哈希后 `git checkout <hash> -- <路径>` 或新建分支查看。
 
 ---
 
 ## 8. 变更记录
 
-| 日期 | 变更 |
-|------|------|
-| 2026-07-22 | vision / transform / SDK 文档。 |
-| 2026-07-23 | 实机视觉与初始位；`P_base` 粗核；确认右臂与法兰末端；新增 `motion/motion_runtime.py`。 |
-| 2026-07-23 | motion 增加选中线缆可视化确认窗（`show_vision_preview`）。 |
-| 2026-07-30 | 重采标定 session_20260729；transform 指向新 hand_eye_result。 |
-| 2026-07-30 | motion 目标改为夹具 TCP；`gripper_offset_flange_mm` 按实机微调。 |
-| 2026-07-30 | 接入 PGEA-15 夹爪；`full_cycle` 基座竖直松紧探测；新增 `CABLE_LOOSE_PROBE.md`。 |
-| 2026-07-30 | 手眼采集/求解脚本与文档迁入 `hand_eye/`。 |
+| 日期 | 变更 | 对应提交（推送后填） |
+|------|------|----------------------|
+| 2026-07-22 | vision / transform / SDK 文档。 | |
+| 2026-07-23 | 实机视觉与初始位；`P_base` 粗核；确认右臂与法兰末端；新增 `motion/motion_runtime.py`。 | |
+| 2026-07-23 | motion 增加选中线缆可视化确认窗（`show_vision_preview`）。 | |
+| 2026-07-30 | 重采标定 session_20260729；transform 指向新 hand_eye_result。 | |
+| 2026-07-30 | motion 目标改为夹具 TCP；`gripper_offset_flange_mm` 按实机微调。 | |
+| 2026-07-30 | 接入 PGEA-15 夹爪；`full_cycle` 基座竖直松紧探测；新增 `CABLE_LOOSE_PROBE.md`。 | |
+| 2026-07-30 | 手眼采集/求解脚本与文档迁入 `hand_eye/`。 | |
+| 2026-07-30 | 减少 full_cycle 终端确认（home/hold/grip/probe 自动）。 | `b37da57` |
+| 2026-08-17 | 新增 `ui/` 上位机（检测左→右编号、选线夹取、美化工控台）；`MotionSession` + `execute_full_cycle_from_camera_point`；开始夹取后清检测冻结画面。 | （本提交） |
+| 2026-08-17 | 回程改为去程逆序：停靠→预抓取→home 笛卡尔，再锁 `home_joints`（避免从停靠关节回零撞电气柜）。 | （本提交） |
+| 2026-08-17 | 补充 `docs/` 项目说明与专利写作参考。 | （本提交） |
