@@ -121,6 +121,6 @@ motion/      抓取 + 夹爪 + 基座竖直松紧探测；MotionSession 供 UI
 | 2026-07-30 | 接入 PGEA-15 夹爪；`full_cycle` 基座竖直松紧探测；新增 `CABLE_LOOSE_PROBE.md`。 | |
 | 2026-07-30 | 手眼采集/求解脚本与文档迁入 `hand_eye/`。 | |
 | 2026-07-30 | 减少 full_cycle 终端确认（home/hold/grip/probe 自动）。 | `b37da57` |
-| 2026-08-17 | 新增 `ui/` 上位机（检测左→右编号、选线夹取、美化工控台）；`MotionSession` + `execute_full_cycle_from_camera_point`；开始夹取后清检测冻结画面。 | （本提交） |
-| 2026-08-17 | 回程改为去程逆序：停靠→预抓取→home 笛卡尔，再锁 `home_joints`（避免从停靠关节回零撞电气柜）。 | （本提交） |
-| 2026-08-17 | 补充 `docs/` 项目说明与专利写作参考。 | （本提交） |
+| 2026-08-17 | 新增 `ui/` 上位机（检测左→右编号、选线夹取、美化工控台）；`MotionSession` + `execute_full_cycle_from_camera_point`；开始夹取后清检测冻结画面。 | `94270cd` |
+| 2026-08-17 | 回程改为去程逆序：停靠→预抓取→home 笛卡尔，再锁 `home_joints`（避免从停靠关节回零撞电气柜）。 | `94270cd` |
+| 2026-08-17 | 补充 `docs/` 项目说明与专利写作参考。 | `94270cd` |
