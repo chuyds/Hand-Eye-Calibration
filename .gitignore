@@ -17,3 +17,4 @@ Thumbs.db
 # Runtime / logs
 *.log
 *.tmp
+data/probe_runs/

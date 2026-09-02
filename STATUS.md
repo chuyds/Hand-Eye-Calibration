@@ -67,8 +67,8 @@ motion/      抓取 + 夹爪 + 基座竖直松紧探测；MotionSession 供 UI
 | M3 | `movLA` + `setPln_Cart` 适配 | `已完成` | 右臂 B | |
 | M4 | 低速 / 回车确认 / dry_run | `已完成` | 含视觉预览窗 | |
 | M5 | 夹爪自动开合 | `已完成` | COM3 单独开合已通 | PGEA-15，`dh_gripper.py`；`open_pos=220` |
-| M6 | 基座 Z 松紧探测 | `已完成` | **待 full_cycle 实机验** | ±3 mm，先上后下；见 `CABLE_LOOSE_PROBE.md` |
-| M7 | 松紧判定阈值标定 | `未开始` | — | 调 `probe_loose_ratio` / `probe_tight_ratio` |
+| M6 | 基座 Y 自适应松紧探测 | `已完成` | 已完成多根线缆实机验证 | 分段最多 ±5 mm；任一方向 FREE 判 loose，双向 TENSION 判 tight；见 `CABLE_LOOSE_PROBE.md` |
+| M7 | 松紧判定阈值标定 | `已完成` | classify 模式已实机验证 | 已使用 `losse_3/4`、`tight_3/4` 生成 `data/probe_calibration.json` |
 
 入口：`motion/motion_runtime.py`。说明：`motion/README.md`、`motion/CABLE_LOOSE_PROBE.md`。
 
@@ -80,7 +80,7 @@ motion/      抓取 + 夹爪 + 基座竖直松紧探测；MotionSession 供 UI
 |----|------|------|------|
 | E1 | `vision/vision_runtime.py` | `已完成` | |
 | E2 | `transform/coordinate_transform.py` | `已完成` | |
-| E3 | `motion/motion_runtime.py` | `已完成` | 含夹爪与竖直探测；`execute_full_cycle_from_camera_point` |
+| E3 | `motion/motion_runtime.py` | `已完成` | 含夹爪与位置模式自适应探测；`execute_full_cycle_from_camera_point` |
 | E3b | `motion/dh_gripper.py` | `已完成` | PGEA，开合已测 |
 | E3c | `motion/motion_session.py` | `已完成` | UI 会话：connect / home / full_cycle / disconnect |
 | E4 | `ui/` 上位机 | `已完成` | `python -m ui`；待实机联调 |
@@ -103,7 +103,7 @@ motion/      抓取 + 夹爪 + 基座竖直松紧探测；MotionSession 供 UI
 
 1. 日常用 `python -m ui`；关闭 DHGripperUI 后再连臂  
 2. UI：连相机 → 连臂（自动回零）→ 检测 → 选 `#N` → 确认夹取  
-3. 看日志 / 终端 `[probe] verdict=`；按误判微调探测阈值与夹持力  
+3. 当前使用 `probe_mode="classify"` 和 `data/probe_calibration.json`；新增标定样本时临时切回 `record`
 
 **回滚提示：** 本表记功能节点；精确回滚用 `git log --oneline` 找到提交哈希后 `git checkout <hash> -- <路径>` 或新建分支查看。
 
@@ -124,3 +124,4 @@ motion/      抓取 + 夹爪 + 基座竖直松紧探测；MotionSession 供 UI
 | 2026-08-17 | 新增 `ui/` 上位机（检测左→右编号、选线夹取、美化工控台）；`MotionSession` + `execute_full_cycle_from_camera_point`；开始夹取后清检测冻结画面。 | `94270cd` |
 | 2026-08-17 | 回程改为去程逆序：停靠→预抓取→home 笛卡尔，再锁 `home_joints`（避免从停靠关节回零撞电气柜）。 | `94270cd` |
 | 2026-08-17 | 补充 `docs/` 项目说明与专利写作参考。 | `94270cd` |
+| 2026-09-01 | 位置模式下增加双向分段探测、反馈监测、运行记录和阈值标定脚本。 | |
